@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RideDispatch</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h1>RideDispatch</h1>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/book">Book a Ride</a></li>
+            <li><a href="/history">Ride History</a></li>
+            <li><a href="/analytics">Analytics</a></li>
+        </ul>
+        <div class="nav-right">
+            <span id="nav-user"></span>
+            <span id="nav-logout"></span>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <h2>Smart City Rides</h2>
+        <p>Powered by Dijkstra's Algorithm and real-time dispatch</p>
+        <a href="/book" class="btn">Book a Ride</a>
+    </div>
+
+    <div class="features">
+        <div class="feature-card">
+            <h3>🗺️ Smart Routing</h3>
+            <p>Dijkstra's algorithm finds the shortest path instantly across the city</p>
+        </div>
+        <div class="feature-card">
+            <h3>🚗 Nearest Driver</h3>
+            <p>MinHeap dispatch assigns the closest highest rated driver to you</p>
+        </div>
+        <div class="feature-card">
+            <h3>📊 Surge Pricing</h3>
+            <p>Dynamic pricing based on real time demand across the city</p>
+        </div>
+        <div class="feature-card">
+            <h3>🚦 Live Traffic</h3>
+            <p>Road weights update every 10 seconds simulating real traffic</p>
+        </div>
+    </div>
+
+    <script>
+        async function loadUser() {
+            const response = await fetch('/me');
+            const data = await response.json();
+            if (data.logged_in) {
+                document.getElementById('nav-user').innerText = 'Hi, ' + data.name + '!';
+                document.getElementById('nav-user').style.color = '#e94560';
+                document.getElementById('nav-logout').innerHTML = '<a href="/logout">Logout</a>';
+            } else {
+                document.getElementById('nav-user').innerHTML = '<a href="/signup">Sign Up</a>';
+                document.getElementById('nav-logout').innerHTML = '<a href="/login">Login</a>';
+            }
+        }
+        loadUser();
+    </script>
+</body>
+</html>

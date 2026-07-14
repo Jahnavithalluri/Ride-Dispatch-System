@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book a Ride</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<script>
+    async function loadUser() {
+    const response = await fetch('/me');
+    const data = await response.json();
+    if (data.logged_in) {
+        document.getElementById('nav-user').innerText = 'Hi, ' + data.name + '!';
+        document.getElementById('nav-user').style.color = '#e94560';
+        document.getElementById('nav-logout').innerHTML = '<a href="/logout">Logout</a>';
+    }
+}
+loadUser();
+    async function bookRide() {
+    const pickup = document.getElementById('pickup').value;
+    const dropoff = document.getElementById('dropoff').value;
+
+    if (pickup === dropoff) {
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('driver-info').innerText = '❌ Pickup and dropoff cannot be the same!';
+        document.getElementById('path-info').innerText = '';
+        document.getElementById('cost-info').innerText = '';
+        document.getElementById('surge-info').innerText = '';
+        document.getElementById('ride-status').innerText = '';
+        return;
+    }
+
+    const response = await fetch('/dispatch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pickup: pickup, dropoff: dropoff})
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        document.getElementById('driver-info').innerText = 'Driver: ' + data.driver_assigned;
+        document.getElementById('path-info').innerText = 'Path: ' + data.path.join(' → ');
+        document.getElementById('cost-info').innerText = 'Cost: ₹' + data.cost;
+        document.getElementById('surge-info').innerText = 'Surge: ' + data.surge + 'x';
+        document.getElementById('result').style.display = 'block';
+    } else {
+        document.getElementById('driver-info').innerText = data.error;
+        document.getElementById('result').style.display = 'block';
+    }
+}
+    let statusInterval = null;
+
+    function startStatusPolling() {
+        statusInterval = setInterval(async () => {
+            const response = await fetch('/ride-status');
+            const data = await response.json();
+            
+            const statusEl = document.getElementById('ride-status');
+            
+            if (data.status === 'active') {
+                statusEl.innerText = '🚗 Driver is on the way!';
+                statusEl.style.color = '#e94560';
+            } else if (data.status === 'completed') {
+                statusEl.innerText = '✅ Ride Completed!';
+                statusEl.style.color = '#00ff88';
+                clearInterval(statusInterval);
+            } else if (data.status === 'cancelled') {
+                statusEl.innerText = '❌ Ride Cancelled!';
+                statusEl.style.color = '#ff4444';
+                clearInterval(statusInterval);
+            }
+        }, 5000);
+    }
+</script>
+<body>
+    <nav>
+    <h1>RideDispatch</h1>
+    <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/book">Book a Ride</a></li>
+        <li><a href="/history">Ride History</a></li>
+        <li><a href="/analytics">Analytics</a></li>
+    </ul>
+    <div class="nav-right">
+        <span id="nav-user"></span>
+        <span id="nav-logout"></span>
+    </div>
+    </nav>
+
+    <div class="book-container">
+        <h2>Book a Ride</h2>
+        <div class="book-form">
+            <label>Pickup Location</label>
+            <select id="pickup">
+                <option value="MG_Road">MG Road</option>
+                <option value="Brigade_Road">Brigade Road</option>
+                <option value="Koramangala">Koramangala</option>
+                <option value="Shivajinagar">Shivajinagar</option>
+                <option value="Richmond_Town">Richmond Town</option>
+                <option value="HSR_Layout">HSR Layout</option>
+                <option value="BTM_Layout">BTM Layout</option>
+                <option value="Yeshwanthpur">Yeshwanthpur</option>
+                <option value="Rajajinagar">Rajajinagar</option>
+                <option value="Malleshwaram">Malleshwaram</option>
+                <option value="Langford_Town">Langford Town</option>
+                <option value="Electronic_City">Electronic City</option>
+                <option value="Bannerghatta">Bannerghatta</option>
+            </select>
+
+            <label>Dropoff Location</label>
+            <select id="dropoff">
+                <option value="MG_Road">MG Road</option>
+                <option value="Brigade_Road">Brigade Road</option>
+                <option value="Koramangala">Koramangala</option>
+                <option value="Shivajinagar">Shivajinagar</option>
+                <option value="Richmond_Town">Richmond Town</option>
+                <option value="HSR_Layout">HSR Layout</option>
+                <option value="BTM_Layout">BTM Layout</option>
+                <option value="Yeshwanthpur">Yeshwanthpur</option>
+                <option value="Rajajinagar">Rajajinagar</option>
+                <option value="Malleshwaram">Malleshwaram</option>
+                <option value="Langford_Town">Langford Town</option>
+                <option value="Electronic_City">Electronic City</option>
+                <option value="Bannerghatta">Bannerghatta</option>
+            </select>
+
+            <button class="btn" onclick="bookRide()">Book Now</button>
+        </div>
+
+        <div class="result" id="result" style="display:none;">
+            <h3>Ride Booked!</h3>
+            <p id="driver-info"></p>
+            <p id="path-info"></p>
+            <p id="cost-info"></p>
+            <p id="surge-info"></p>
+            <div class="status-tracker">
+                <p>Ride Status: <span id="ride-status" style="color:#e94560;">Searching for driver...</span></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

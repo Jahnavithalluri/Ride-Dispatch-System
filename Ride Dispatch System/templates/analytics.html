@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h1>RideDispatch</h1>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/book">Book a Ride</a></li>
+            <li><a href="/history">Ride History</a></li>
+            <li><a href="/analytics">Analytics</a></li>
+        </ul>
+        <div class="nav-right">
+            <span id="nav-user"></span>
+            <span id="nav-logout"></span>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <h2>System Analytics</h2>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <h3 id="total-rides">0</h3>
+                <p>Total Rides</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="completed-rides">0</h3>
+                <p>Completed Rides</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="total-earnings">₹0</h3>
+                <p>Total Earnings</p>
+            </div>
+        </div>
+
+        <div class="analytics-row">
+            <div class="analytics-card">
+                <h3>Top 5 Busiest Routes</h3>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Route</th>
+                            <th>Trips</th>
+                        </tr>
+                    </thead>
+                    <tbody id="routes-body"></tbody>
+                </table>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Peak Hours</h3>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Hour</th>
+                            <th>Rides</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hours-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadUser() {
+            const response = await fetch('/me');
+            const data = await response.json();
+            if (data.logged_in) {
+                document.getElementById('nav-user').innerText = 'Hi, ' + data.name + '!';
+                document.getElementById('nav-user').style.color = '#e94560';
+                document.getElementById('nav-logout').innerHTML = '<a href="/logout">Logout</a>';
+            }
+        }
+
+        async function loadAnalytics() {
+            const response = await fetch('/analytics-data');
+            const data = await response.json();
+
+            document.getElementById('total-rides').innerText = data.total_rides;
+            document.getElementById('completed-rides').innerText = data.completed_rides;
+            document.getElementById('total-earnings').innerText = '₹' + data.total_earnings;
+
+            const routeBody = document.getElementById('routes-body');
+            data.busiest_routes.forEach(r => {
+                routeBody.innerHTML += `<tr><td>${r.route}</td><td>${r.count}</td></tr>`;
+            });
+
+            const hoursBody = document.getElementById('hours-body');
+            data.peak_hours.forEach(h => {
+                hoursBody.innerHTML += `<tr><td>${h.hour}</td><td>${h.count}</td></tr>`;
+            });
+        }
+
+        loadUser();
+        loadAnalytics();
+    </script>
+</body>
+</html>

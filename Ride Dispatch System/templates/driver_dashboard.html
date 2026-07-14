@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav>
+        <h1>RideDispatch</h1>
+        <ul>
+            <li><a href="/driver-dashboard">Dashboard</a></li>
+        </ul>
+        <div class="nav-right">
+            <span id="nav-user"></span>
+            <span id="nav-logout"></span>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <h2>Driver Dashboard</h2>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <h3 id="total-rides">0</h3>
+                <p>Total Rides</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="total-earnings">₹0</h3>
+                <p>Total Earnings</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="driver-rating">0</h3>
+                <p>Your Rating</p>
+            </div>
+        </div>
+
+        <div class="incoming-section">
+            <h3 class="section-title">🔔 Incoming Ride Requests</h3>
+            <div id="incoming-rides">
+                <p style="color:#aaaaaa;">No pending rides right now...</p>
+            </div>
+        </div>
+
+        <h3 class="section-title">Your Ride History</h3>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Ride ID</th>
+                    <th>Pickup</th>
+                    <th>Dropoff</th>
+                    <th>Path</th>
+                    <th>Cost</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="rides-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let driverIdGlobal = null;
+
+        async function loadUser() {
+            const response = await fetch('/me');
+            const data = await response.json();
+            if (data.logged_in) {
+                document.getElementById('nav-user').innerText = 'Hi, ' + data.name + '!';
+                document.getElementById('nav-user').style.color = '#e94560';
+                document.getElementById('nav-logout').innerHTML = '<a href="/logout">Logout</a>';
+            }
+        }
+
+        async function loadDriverData() {
+            const response = await fetch('/driver-rides');
+            const data = await response.json();
+
+            if (data.error) return;
+
+            driverIdGlobal = data.driver_id;
+            document.getElementById('total-rides').innerText = data.total_rides;
+            document.getElementById('total-earnings').innerText = '₹' + data.total_earnings;
+            document.getElementById('driver-rating').innerText = data.rating;
+
+            const tbody = document.getElementById('rides-body');
+            tbody.innerHTML = '';
+            data.rides.forEach(ride => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${ride.ride_id}</td>
+                        <td>${ride.pickup}</td>
+                        <td>${ride.dropoff}</td>
+                        <td>${JSON.parse(ride.path.replace(/'/g, '"')).join(' → ')}</td>
+                        <td>₹${ride.cost}</td>
+                        <td>${ride.status}</td>
+                        <td>${ride.timestamp.split('.')[0]}</td>
+                        <td>
+                            ${ride.status === 'active' ?
+                                `<button class="btn-small" onclick="completeRide('${data.driver_id}')">Complete</button>
+                                 <button class="btn-small btn-cancel" onclick="cancelRide('${data.driver_id}')">Cancel</button>`
+                                : '—'}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            const incomingDiv = document.getElementById('incoming-rides');
+            if (data.pending_rides && data.pending_rides.length > 0) {
+                incomingDiv.innerHTML = '';
+                data.pending_rides.forEach(ride => {
+                    incomingDiv.innerHTML += `
+                        <div class="incoming-card">
+                            <p><strong>Ride #${ride.ride_id}</strong></p>
+                            <p>📍 Pickup: ${ride.pickup}</p>
+                            <p>🏁 Dropoff: ${ride.dropoff}</p>
+                            <p>💰 Cost: ₹${ride.cost}</p>
+                            <button class="btn-small" onclick="acceptRide(${ride.ride_id})">Accept</button>
+                        </div>
+                    `;
+                });
+            } else {
+                incomingDiv.innerHTML = '<p style="color:#aaaaaa;">No pending rides right now...</p>';
+            }
+        }
+
+        async function acceptRide(rideId) {
+            const response = await fetch('/accept-ride', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ride_id: rideId})
+            });
+            const data = await response.json();
+            alert(data.message);
+            loadDriverData();
+        }
+
+        async function completeRide(driverId) {
+            const newLocation = prompt('Enter your current location after ride:');
+            if (!newLocation) return;
+            const response = await fetch('/complete-ride', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({driver_id: driverId, location: newLocation})
+            });
+            const data = await response.json();
+            alert(data.message);
+            loadDriverData();
+        }
+
+        async function cancelRide(driverId) {
+            const response = await fetch('/cancel-ride', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({driver_id: driverId})
+            });
+            const data = await response.json();
+            alert(data.message);
+            loadDriverData();
+        }
+
+        loadUser();
+        loadDriverData();
+        setInterval(loadDriverData, 5000);
+    </script>
+</body>
+</html>

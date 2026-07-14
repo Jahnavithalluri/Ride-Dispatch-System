@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride History</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+<body>
+    <nav>
+    <h1>RideDispatch</h1>
+    <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/book">Book a Ride</a></li>
+        <li><a href="/history">Ride History</a></li>
+        <li><a href="/analytics">Analytics</a></li>
+    </ul>
+    <div class="nav-right">
+        <span id="nav-user"></span>
+        <span id="nav-logout"></span>
+    </div>
+</nav>
+
+    <div class="history-container">
+        <h2>Ride History</h2>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Ride ID</th>
+                    <th>Driver</th>
+                    <th>Pickup</th>
+                    <th>Dropoff</th>
+                    <th>Path</th>
+                    <th>Cost</th>
+                    <th>Surge</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadUser() {
+            const response = await fetch('/me');
+            const data = await response.json();
+            if (data.logged_in) {
+                document.getElementById('nav-user').innerText = 'Hi, ' + data.name + '!';
+                document.getElementById('nav-user').style.color = '#e94560';
+                document.getElementById('nav-logout').innerHTML = '<a href="/logout">Logout</a>';
+            }
+        }
+        loadUser();
+        async function loadHistory() {
+            const response = await fetch('/ride-history');
+            const rides = await response.json();
+
+            const tbody = document.getElementById('history-body');
+            rides.forEach(ride => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${ride.ride_id}</td>
+                        <td>${ride.driver_id}</td>
+                        <td>${ride.pickup}</td>
+                        <td>${ride.dropoff}</td>
+                        <td>${JSON.parse(ride.path.replace(/'/g, '"')).join(' → ')}</td>
+                        <td>₹${ride.cost}</td>
+                        <td>${ride.surge}x</td>
+                        <td>${ride.status}</td>
+                        <td>${ride.timestamp.split('.')[0]}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        loadHistory();
+
+    </script>
+</body>
+</html>

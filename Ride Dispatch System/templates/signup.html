@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+<body>
+    <nav>
+        <h1>RideDispatch</h1>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/signup">Sign Up</a></li>
+            <li><a href="/login">Login</a></li>
+        </ul>
+    </nav>
+
+    <div class="auth-container">
+        <h2>Create Account</h2>
+        <div class="auth-form">
+            <label>Full Name</label>
+            <input type="text" id="name" placeholder="Enter your name">
+
+            <label>Email</label>
+            <input type="email" id="email" placeholder="Enter your email">
+
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Enter your password">
+
+            <label>I am a</label>
+            <select id="role" onchange="toggleDriverId()">
+                <option value="user">Passenger</option>
+                <option value="driver">Driver</option>
+            </select>
+
+            <div id="driver-id-div" style="display:none;">
+                <label>Select Your Driver ID</label>
+                <select id="driver_id">
+                    <option value="D1">D1 - Ravi Kumar</option>
+                    <option value="D2">D2 - Suresh Reddy</option>
+                    <option value="D3">D3 - Amit Singh</option>
+                    <option value="D4">D4 - Priya Sharma</option>
+                    <option value="D5">D5 - Rahul Verma</option>
+                    <option value="D6">D6 - Neha Patel</option>
+                    <option value="D7">D7 - Kiran Rao</option>
+                    <option value="D8">D8 - Vijay Nair</option>
+                    <option value="D9">D9 - Deepak Joshi</option>
+                    <option value="D10">D10 - Sneha Iyer</option>
+                    <option value="D11">D11 - Arjun Menon</option>
+                    <option value="D12">D12 - Divya Nair</option>
+                    <option value="D13">D13 - Rohit Sharma</option>
+                    <option value="D14">D14 - Ananya Krishnan</option>
+                    <option value="D15">D15 - Vikram Pillai</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="signup()">Sign Up</button>
+            <p class="auth-link">Already have an account? <a href="/login">Login</a></p>
+            <p id="message"></p>
+        </div>
+    </div>
+
+    <script>
+        function toggleDriverId() {
+            const role = document.getElementById('role').value;
+            const driverDiv = document.getElementById('driver-id-div');
+            driverDiv.style.display = role === 'driver' ? 'block' : 'none';
+        }
+
+        async function signup() {
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            const driver_id = role === 'driver' ? document.getElementById('driver_id').value : null;
+
+            const response = await fetch('/signup', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name, email, password, role, driver_id})
+            });
+
+            const data = await response.json();
+            document.getElementById('message').innerText = data.message;
+
+            if (response.ok) {
+                setTimeout(() => window.location.href = '/login', 1000);
+            }
+        }
+    </script>
+</body>
+</html>
